@@ -1,11 +1,9 @@
 import { useState, useRef, useEffect } from "react";
 
-// DROPDOWN: a button that opens a small menu.
-// items looks like [{ label, onClick, isActive }]
-// It closes when you pick something or click anywhere outside of it.
 export default function Dropdown({ buttonText, items, align = "left" }) {
   const [isOpen, setIsOpen] = useState(false);
   const boxRef = useRef(null);
+  const buttonRef = useRef(null);
 
   useEffect(() => {
     const closeIfClickedOutside = (e) => {
@@ -18,16 +16,41 @@ export default function Dropdown({ buttonText, items, align = "left" }) {
     return () => document.removeEventListener("mousedown", closeIfClickedOutside);
   }, []);
 
+  useEffect(() => {
+    if (isOpen) boxRef.current?.querySelector('[role="menuitem"]')?.focus();
+  }, [isOpen]);
+
+  const menuItems = () => Array.from(boxRef.current?.querySelectorAll('[role="menuitem"]') || []);
+
+  const handleKeyDown = (e) => {
+    if (e.key === "Escape" && isOpen) {
+      e.stopPropagation();
+      setIsOpen(false);
+      buttonRef.current?.focus();
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!isOpen) {
+        setIsOpen(true);
+        return;
+      }
+      const list = menuItems();
+      const index = list.indexOf(document.activeElement);
+      const next = e.key === "ArrowDown" ? (index + 1) % list.length : (index - 1 + list.length) % list.length;
+      list[next]?.focus();
+    }
+  };
+
   return (
-    <div className="dropdown" ref={boxRef}>
+    <div className="dropdown" ref={boxRef} onKeyDown={handleKeyDown}>
       <button
         type="button"
         className="btn"
+        ref={buttonRef}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
       >
-        {buttonText} &#9662;
+        {buttonText} <span aria-hidden="true">&#9662;</span>
       </button>
 
       {isOpen && (
@@ -41,6 +64,7 @@ export default function Dropdown({ buttonText, items, align = "left" }) {
                 onClick={() => {
                   item.onClick();
                   setIsOpen(false);
+                  buttonRef.current?.focus();
                 }}
               >
                 {item.label}

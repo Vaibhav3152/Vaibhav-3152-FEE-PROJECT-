@@ -1,5 +1,5 @@
-// the three "other states" every data screen needs besides showing data:
-// loading, error (with a retry button), and empty.
+import { useOnlineStatus } from "../../hooks/useOnlineStatus.js";
+
 
 export function LoadingMessage({ text = "Loading..." }) {
   return (
@@ -9,11 +9,13 @@ export function LoadingMessage({ text = "Loading..." }) {
     </div>
   );
 }
-
 export function ErrorMessage({ message, onRetry }) {
+  const isOnline = useOnlineStatus();
+
   return (
-    <div className="status status--error" role="alert">
-      <p>{message}</p>
+    <div className={"status status--error" + (isOnline ? "" : " status--offline")} role="alert">
+      {!isOnline && <strong>You are offline</strong>}
+      <p>{isOnline ? message : "Check your internet connection. We will let you retry as soon as it is back."}</p>
       {onRetry && (
         <button type="button" className="btn btn--sm" onClick={onRetry}>
           Try again
@@ -23,6 +25,12 @@ export function ErrorMessage({ message, onRetry }) {
   );
 }
 
-export function EmptyMessage({ text }) {
-  return <div className="status status--empty">{text}</div>;
+export function EmptyMessage({ text, hint, action }) {
+  return (
+    <div className="status status--empty">
+      <p>{text}</p>
+      {hint && <p className="hint">{hint}</p>}
+      {action}
+    </div>
+  );
 }

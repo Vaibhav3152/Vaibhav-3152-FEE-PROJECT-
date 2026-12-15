@@ -1,11 +1,5 @@
 import { useId } from "react";
 
-// REUSABLE INPUT: one component for every form control.
-//   <Field label="Email" name="email" ... />                 text input
-//   <Field as="textarea" ... />                                textarea
-//   <Field as="select" options={[{ value, label }]} ... />    dropdown
-//   <Field type="checkbox" checked={...} ... />               checkbox
-// It also shows the hint / error text and sets the aria attributes.
 export default function Field({ label, name, type = "text", as = "input", value, checked, onChange, onBlur, error, hint, options, ...rest }) {
   const id = useId();
   const messageId = id + "-message";

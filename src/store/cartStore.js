@@ -1,9 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { getTotalItems, getTotalPrice } from "../utils/cart.js";
 
-// ZUSTAND (intro): a store is just an object with state + functions that
-// change it. Any component can read from it with useCartStore(...),
-// no provider needed. `persist` saves the cart in localStorage for us.
 export const useCartStore = create(
   persist(
     (set) => ({
@@ -12,7 +10,6 @@ export const useCartStore = create(
       addItem: (product) =>
         set((state) => {
           const existing = state.items.find((item) => item.id === product.id);
-
           if (existing) {
             return {
               items: state.items.map((item) =>
@@ -20,7 +17,6 @@ export const useCartStore = create(
               ),
             };
           }
-
           const newItem = {
             id: product.id,
             title: product.title,
@@ -31,7 +27,6 @@ export const useCartStore = create(
           return { items: [...state.items, newItem] };
         }),
 
-      // amount is +1 or -1, an item that reaches 0 is removed
       changeQuantity: (id, amount) =>
         set((state) => ({
           items: state.items
@@ -39,20 +34,11 @@ export const useCartStore = create(
             .filter((item) => item.quantity > 0),
         })),
 
-      removeItem: (id) =>
-        set((state) => ({ items: state.items.filter((item) => item.id !== id) })),
-
+      removeItem: (id) => set((state) => ({ items: state.items.filter((item) => item.id !== id) })),
       clearCart: () => set({ items: [] }),
     }),
     { name: "nebula-cart" }
   )
 );
 
-// small helper functions to work out totals from the items list
-export function getTotalItems(items) {
-  return items.reduce((sum, item) => sum + item.quantity, 0);
-}
-
-export function getTotalPrice(items) {
-  return items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-}
+export { getTotalItems, getTotalPrice };

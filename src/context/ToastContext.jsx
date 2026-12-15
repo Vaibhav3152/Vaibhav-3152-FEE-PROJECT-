@@ -1,33 +1,23 @@
-import { createContext, useContext, useState, useRef, useCallback, useMemo } from "react";
+import { createContext, useContext, useState, useRef } from "react";
 
-// CONTEXT API (2 of 3): toast notifications.
-// Any component can call showToast("message", "success") and a small
-// popup shows up in the corner, then disappears by itself.
 const ToastContext = createContext(null);
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const nextId = useRef(1);
 
-  const removeToast = useCallback((id) => {
-    setToasts((oldToasts) => oldToasts.filter((toast) => toast.id !== id));
-  }, []);
+  function removeToast(id) {
+    setToasts((old) => old.filter((toast) => toast.id !== id));
+  }
 
-  // type can be "info", "success" or "error"
-  const showToast = useCallback(
-    (message, type = "info") => {
-      const id = nextId.current;
-      nextId.current = nextId.current + 1;
-      setToasts((oldToasts) => [...oldToasts, { id, message, type }]);
-      setTimeout(() => removeToast(id), 3500);
-    },
-    [removeToast]
-  );
-
-  const contextValue = useMemo(() => ({ showToast }), [showToast]);
+  function showToast(message, type = "info") {
+    const id = nextId.current++;
+    setToasts((old) => [...old, { id, message, type }]);
+    setTimeout(() => removeToast(id), 3500);
+  }
 
   return (
-    <ToastContext.Provider value={contextValue}>
+    <ToastContext.Provider value={{ showToast }}>
       {children}
 
       <div className="toast-stack" role="status" aria-live="polite">
