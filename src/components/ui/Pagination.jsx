@@ -1,5 +1,3 @@
-// PAGINATION: Previous / numbered buttons / Next.
-// It only shows a small window of page numbers around the current page.
 export default function Pagination({ page, totalPages, onPageChange }) {
   if (totalPages <= 1) {
     return null;

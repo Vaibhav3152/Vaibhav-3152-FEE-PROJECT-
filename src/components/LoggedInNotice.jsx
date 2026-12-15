@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 
-// shown on the register and login pages when somebody is already logged in
 export default function LoggedInNotice() {
   const { user, logout } = useAuth();
 

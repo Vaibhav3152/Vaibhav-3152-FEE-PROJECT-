@@ -1,35 +1,68 @@
 import { useEffect, useId, useRef } from "react";
+import { createPortal } from "react-dom";
 
-// MODAL: a dialog that sits on top of the page.
-// The parent decides when it is open (isOpen) and what happens on close.
-// Accessibility: role="dialog", aria-modal, a label, and focus moves
-// into the dialog when it opens. (No keyboard shortcuts on purpose,
-// so it closes with the X button or by clicking outside.)
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export default function Modal({ title, isOpen, onClose, children }) {
   const titleId = useId();
   const dialogRef = useRef(null);
 
+  const onCloseRef = useRef(onClose);
   useEffect(() => {
-    if (isOpen && dialogRef.current) {
-      dialogRef.current.focus();
-    }
+    onCloseRef.current = onClose;
+  });
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const opener = document.activeElement; 
+    dialogRef.current?.focus();
+
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        onCloseRef.current();
+        return;
+      }
+
+      if (e.key === "Tab" && dialogRef.current) {
+        const items = Array.from(dialogRef.current.querySelectorAll(FOCUSABLE));
+        if (items.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = items[0];
+        const last = items[items.length - 1];
+
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      if (opener && opener.focus && document.contains(opener)) opener.focus();
+    };
   }, [isOpen]);
 
   if (!isOpen) {
     return null;
   }
 
-  return (
-    <div className="modal-overlay" onMouseDown={onClose}>
-      <div
-        className="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        ref={dialogRef}
-        onMouseDown={(e) => e.stopPropagation()}
-      >
+  return createPortal(
+    <div
+      className="modal-overlay"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} ref={dialogRef}>
         <div className="modal__header">
           <h2 id={titleId} className="modal__title">
             {title}
@@ -41,6 +74,7 @@ export default function Modal({ title, isOpen, onClose, children }) {
 
         <div className="modal__body">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
